@@ -145,17 +145,21 @@ function finish(){
  say(z?'煩悩、退散！':'明けまして\nおめでとう');if(z)[0,.5,1].forEach(t=>chime(t));else bong(2,false);hud();
  const me=S;setTimeout(()=>{if(S===me){$('end').hidden=false;$('again').focus({preventScroll:true})}},1500);
 }
-$('begin').onclick=()=>{$('rule').hidden=true;au();if(S.mode==='end')$('again').focus({preventScroll:true});else $('pull').focus({preventScroll:true})};
+$('begin').onclick=()=>{$('rule').hidden=true;if(S.mode==='ready')bong(1,false);if(S.mode==='end')$('again').focus({preventScroll:true});else $('pull').focus({preventScroll:true})};
 $('help').onclick=()=>{$('begin').textContent='とじる';$('rule').hidden=false;$('begin').focus({preventScroll:true})};
 $('again').onclick=()=>{reset();$('pull').focus({preventScroll:true})};
 
 /* ---------- 音 ---------- */
-let ac;function au(){if(!sound)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}catch(e){return null}}
-function osc(f,t,d,v,ty='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0004,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
+let ac,out;function au(){if(!sound)return null;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.threshold.value=-14;out.ratio.value=6;out.connect(ac.destination)}if(ac.state!=='running')ac.resume();return ac}catch(e){return null}}
+// スマホは指をはなした瞬間に音の許可が下りるので、そこでも準備しておく
+for(const e of['pointerup','touchend','click'])addEventListener(e,()=>au(),{passive:true});
+function osc(f,t,d,v,ty='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0004,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05)}
 function bong(q,over){if(!au())return;const t=ac.currentTime+.01,b=[128,122,116][q],d=[1.1,2.4,4.6][q],v=[.5,.8,1][q];
- [[1,.26],[1.012,.2],[2.01,.17],[2.74,.12],[3.76,.07],[5.2,.05]].forEach(([m,a],i)=>osc(b*m,t,d/(1+i*.28),a*v));osc(62,t,.2,.3*v);if(over){osc(741,t,.16,.12,'square');osc(1130,t,.1,.07,'square')}}
+ // 低いうなりに、小さなスピーカーでも聞こえる倍音（300〜1500Hz）を重ねる
+ [[1,.3],[1.012,.22],[2.01,.24],[2.74,.34],[2.77,.26],[3.76,.3],[5.2,.24],[5.24,.18],[7.1,.14],[9.6,.09],[12.3,.06]].forEach(([m,a],i)=>osc(b*m,t,d/(1+i*.13),a*v));
+ osc(62,t,.2,.3*v);osc(480,t,.07,.3*v,'triangle');if(over){osc(741,t,.16,.12,'square');osc(1130,t,.1,.07,'square')}}
 function chime(s){if(au())osc(1318+s*350,ac.currentTime+.2+s,1.4,.12)}
-const snd=()=>$('sound').textContent='音：'+(sound?'あり':'なし');$('sound').onclick=()=>{sound=!sound;keep('joya-sound',sound?'1':'0');snd()};snd();
+const snd=()=>$('sound').textContent='音：'+(sound?'あり':'なし');$('sound').onclick=()=>{sound=!sound;keep('joya-sound',sound?'1':'0');snd();if(sound)bong(1,false)};snd();
 
 /* ---------- 絵 ---------- */
 const ro=new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)});ro.observe(cv);
