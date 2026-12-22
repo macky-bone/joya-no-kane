@@ -240,8 +240,11 @@ function draw(pull){
 }
 
 /* ---------- 写真 ---------- */
+// 画像に使う文字のフォントを、全部読み込んでから描く（一部の字だけ別の書体になるのを防ぐ）
+const fonts=(...a)=>Promise.race([Promise.all(a.map(([f,t])=>document.fonts.load(f,t).catch(()=>{}))),new Promise(r=>setTimeout(r,4000))]);
 let blob=null,url='',dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
-$('shot').onclick=()=>{
+$('shot').onclick=async()=>{
+ await fonts(['40px "Yuji Boku"',rank],['40px "Zen Maru Gothic"',result+rest+'持ちこし：除夜の鐘チャレンジ']);
  $('flash').classList.remove('on');void $('flash').offsetWidth;$('flash').classList.add('on');if(au())osc(1568,ac.currentTime,.3,.1);
  const o=document.createElement('canvas'),g=o.getContext('2d'),w=o.width=cv.width,b=Math.round(Math.min(w*.34,cv.height*.26));o.height=cv.height+b;g.drawImage(cv,0,0);g.fillStyle='#fdf1dc';g.fillRect(0,cv.height,w,b);g.fillStyle='#b5282a';g.fillRect(0,cv.height,w,Math.max(3,b*.03));g.textAlign='center';g.textBaseline='middle';
  const line=(t,z,y,col,f)=>{const F=v=>v+'px '+f;g.font=F(z);z*=Math.min(1,w*.93/g.measureText(t).width);g.font=F(z);g.fillStyle=col;g.fillText(t,w/2,cv.height+y*b)},Z='"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif';
